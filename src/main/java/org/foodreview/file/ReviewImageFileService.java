@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
@@ -19,8 +20,14 @@ import org.springframework.web.multipart.MultipartFile;
 public class ReviewImageFileService {
 	
 	// 리뷰 이미지 저장 폴더
-	private final Path uploadDir =
-			Paths.get("uploads", "reviews").toAbsolutePath();
+	private  final Path uploadDir;
+	
+	public ReviewImageFileService(
+			@Value("${app.upload.dir}") String baseDir) {
+		
+		this.uploadDir = Paths.get(baseDir, "reviews")
+					.toAbsolutePath().normalize();
+	}
 	
 	// 리뷰 이미지 저장
 	public String saveImage(MultipartFile file) {

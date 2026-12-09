@@ -37,10 +37,13 @@ out/
 .vscode/
 
 # Local configuration and uploaded files
-/src/main/resources/application.properties
 /uploads/
 .DS_Store
 
 *-backup.html
 
+/uploads-test/
+.env
+.env.*
+!.env.example
 

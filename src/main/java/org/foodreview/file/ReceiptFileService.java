@@ -9,6 +9,7 @@ import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
@@ -18,7 +19,15 @@ import org.springframework.web.multipart.MultipartFile;
 public class ReceiptFileService {
 	
 	// 영수증 이미지를 저장할 폴더
-	private final Path uploadDir = Paths.get("uploads", "receipts").toAbsolutePath();
+	private final Path uploadDir;
+	
+	public ReceiptFileService(
+					@Value("${app.upload.dir}") String baseDir) {
+		
+		this.uploadDir = Paths.get(baseDir, "receipts")
+					.toAbsolutePath().normalize();
+	}
+	
 	
 	// 업로드된 영수증을 저장하고 파일명을 반환
 	public String saveReceipt(MultipartFile file) {

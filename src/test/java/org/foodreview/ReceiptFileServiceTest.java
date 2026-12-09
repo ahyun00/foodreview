@@ -7,17 +7,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 
 import org.foodreview.file.ReceiptFileService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockMultipartFile;
 
 public class ReceiptFileServiceTest {
 	
+	 @TempDir
+	    Path tempDir;
+	 
 	  @Test
 	    void 가짜JPG파일_업로드차단() {
 		  
-		  ReceiptFileService service = new ReceiptFileService();
+		  ReceiptFileService service = new ReceiptFileService(tempDir.toString());
 		  
 		// JPG 확장자지만 실제 내용은 일반 텍스트
 		MockMultipartFile file = new MockMultipartFile(
@@ -37,7 +42,7 @@ public class ReceiptFileServiceTest {
 	  void PNG시그니처파일_저장성공() throws IOException {
 
 	      // 실제 ReceiptFileService 객체 생성
-	      ReceiptFileService service = new ReceiptFileService();
+	      ReceiptFileService service = new ReceiptFileService(tempDir.toString());
 
 	      // PNG 파일의 시작 부분에 들어가는 고유한 바이트 값
 	      // PNG 파일의 시그니처(파일 형식 식별값)
@@ -79,7 +84,7 @@ public class ReceiptFileServiceTest {
 	  @Test
 	  void 가짜PNG파일_업로드차단() {
 		  
-		 ReceiptFileService service = new ReceiptFileService();
+		 ReceiptFileService service = new ReceiptFileService(tempDir.toString());
 		 
 		 // 확장자는 PNG지만 실제 내용은 일반 텍스트
 		 MockMultipartFile file = new MockMultipartFile(
@@ -97,7 +102,7 @@ public class ReceiptFileServiceTest {
 	  @Test
 	  void JPG시그니처파일_저장성공() {
 		  
-		  ReceiptFileService service = new ReceiptFileService();
+		  ReceiptFileService service = new ReceiptFileService(tempDir.toString());
 		  
 		  // JPG 파일의 시작 바이트 
 		  byte[] jpgHeader = { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF };
@@ -134,7 +139,7 @@ public class ReceiptFileServiceTest {
 	  @Test
 	  void 가짜WEBP파일_업로드차단() {
 		  
-		  ReceiptFileService service = new ReceiptFileService();
+		  ReceiptFileService service = new ReceiptFileService(tempDir.toString());
 
 		  // 확장자는 WEBP지만 실제 내용은 일반 텍스트
 		  MockMultipartFile file = new MockMultipartFile(
@@ -153,7 +158,7 @@ public class ReceiptFileServiceTest {
 	  @Test
 	  void WEBP시그니처파일_저장성공() {
 
-	      ReceiptFileService service = new ReceiptFileService();
+	      ReceiptFileService service = new ReceiptFileService(tempDir.toString());
 
 	      // WEBP 파일의 시작 부분을 나타내는 12바이트
 	      byte[] webpHeader = {
@@ -191,7 +196,7 @@ public class ReceiptFileServiceTest {
 	  @Test
 	  void 파일크기_5MB초과시_업로드차단() {
 
-	      ReceiptFileService service = new ReceiptFileService();
+	      ReceiptFileService service = new ReceiptFileService(tempDir.toString());
 
 	      // 5MB보다 1바이트 큰 파일 데이터 생성
 	      byte[] largeData = new byte[5 * 1024 * 1024 + 1];
