@@ -32,7 +32,7 @@ Spring Boot, MyBatis, MySQL을 활용하여 단순한 게시판 CRUD를 넘어 �
 
 **Backend**
 
-![Java](https://img.shields.io/badge/Java%2017-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
+![Java](https://img.shields.io/badge/Java%2021-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
 ![Spring MVC](https://img.shields.io/badge/Spring%20MVC-6DB33F?style=for-the-badge&logo=spring&logoColor=white)
 ![MyBatis](https://img.shields.io/badge/MyBatis-333333?style=for-the-badge)
@@ -117,6 +117,13 @@ WHERE vno = #{vno}
 - `LoginInterceptor`를 통한 로그인 및 회원 활성 상태 확인
 - 비활성 회원의 세션 무효화
 - `AdminInterceptor`를 통한 관리자 접근 제한
+- 로그인 성공 시 세션 ID 재발급을 통한 세션 고정 공격 방어
+- 로그인 성공 시 CSRF 토큰 재발급
+- `CsrfInterceptor`를 통한 CSRF 토큰 검증
+- HTML Form 및 REST API 요청의 CSRF 토큰 검증
+- 로그아웃 POST 방식 적용 및 세션 무효화
+- HttpOnly, SameSite=Lax 세션 쿠키 설정
+- 세션 유휴 만료 시간 30분 설정
 
 ### 05. 이미지 파일 관리
 
@@ -127,6 +134,9 @@ WHERE vno = #{vno}
 - UUID 기반 파일명 생성
 - 리뷰 이미지 교체·삭제 시 기존 파일 정리
 - 리뷰 DB 등록 실패 시 새로 저장한 이미지 삭제 시도
+- 환경변수를 통한 이미지 저장 경로 외부화
+- 관리자 권한 검증을 통한 영수증 이미지 접근 제한
+- Cache-Control: no-store를 통한 영수증 이미지 캐싱 방지
 
 ### 06. 리뷰 검색 및 페이징
 
@@ -242,7 +252,7 @@ GET /api/reviews?keyword=행복카페&rating=5&page=1
 | 201 | 리뷰 등록 성공 |
 | 400 | 잘못된 요청 또는 입력값 |
 | 401 | 인증 필요 |
-| 403 | 접근 권한 없음 또는 본인의 승인된 방문 인증이 아님 |
+| 403 | 접근 권한 없음, 리뷰 작성 자격 미충족 또는 CSRF 검증 실패 |
 | 409 | 중복 리뷰 또는 처리할 수 없는 방문 인증 |
 | 500 | 서버 내부 오류 |
 
@@ -272,6 +282,23 @@ JUnit 5와 Mockito를 활용하여 주요 기능 및 권한 검증에 대한 테
 ```bash
 bash gradlew test
 ```
+### 보안 및 배포 준비 검증
+
+빌드된 JAR 파일을 실행하여 주요 기능과 보안 동작을
+로컬 환경에서 검증했습니다.
+
+- 보안 적용 후 주요 기능 수동 테스트 12건 통과
+- 정상 CSRF 토큰 요청 허용
+- CSRF 토큰 누락 및 불일치 요청 차단 (403)
+- 비로그인 사용자의 보호된 페이지 접근 차단
+- 일반 회원의 관리자 페이지 및 API 접근 차단
+- 타인 리뷰 수정 화면 접근 차단
+- 비인가 사용자의 영수증 이미지 접근 차단
+- 비로그인 리뷰 조회 API 요청 허용 (200)
+- 비로그인 리뷰 작성 API 요청 차단 (401)
+- REST API의 CSRF 토큰 누락 및 불일치 차단 (403)
+- DB 접속 정보 환경변수 분리 및 JAR 내부 설정 확인
+- 이미지 저장 경로 외부화 및 파일 저장 확인
 
 ## 📌 한계 및 개선 계획
 
@@ -289,7 +316,7 @@ bash gradlew test
 
 ### 실행 환경
 
-Java 17, MySQL 8, Git
+Java 21, MySQL 8, Git
 
 ### 1. 프로젝트 다운로드
 
@@ -306,31 +333,40 @@ MySQL에 연결한 후 `database/schema.sql`을 실행합니다.
 
 ### 3. 데이터베이스 연결 설정
 
-`src/main/resources/application.properties` 파일을 생성합니다.
+DB 접속 정보는 환경변수를 통해 관리합니다.
 
-```properties
-spring.application.name=foodreview
+macOS 또는 Linux 터미널에서 다음 환경변수를 설정합니다.
 
-spring.datasource.url=jdbc:mysql://localhost:3306/foodreview
-spring.datasource.username=YOUR_DB_USERNAME
-spring.datasource.password=YOUR_DB_PASSWORD
-
-mybatis.mapper-locations=classpath:mapper/**/*.xml
-mybatis.configuration.map-underscore-to-camel-case=true
-
-spring.servlet.multipart.max-file-size=5MB
-spring.servlet.multipart.max-request-size=10MB
+```bash
+export DB_URL='jdbc:mysql://localhost:3306/foodreview'
+export DB_USERNAME='YOUR_DB_USERNAME'
+export DB_PASSWORD='YOUR_DB_PASSWORD'
 ```
 
 DB 사용자 이름과 비밀번호는 각자의 접속 정보로 변경합니다.
 
+`application.properties`는 환경변수를 참조하도록 구성되어 있으며,
 실제 DB 접속 정보는 GitHub에 포함하지 않습니다.
 
-### 4. 애플리케이션 실행
+### 4. 애플리케이션 빌드 및 실행
 
 ```bash
-bash gradlew bootRun
+./gradlew clean build
 ```
+
+빌드 완료 후 생성된 JAR 파일을 실행합니다.
+
+```bash
+java -jar build/libs/foodreview-0.0.1-SNAPSHOT.jar
+```
+
+개발 환경에서는 다음 명령어로도 실행할 수 있습니다.
+
+```bash
+./gradlew bootRun
+```
+
+환경변수를 설정한 터미널에서 애플리케이션을 실행합니다.
 
 브라우저에서 http://localhost:8080 으로 접속합니다.
 
@@ -358,10 +394,19 @@ VALUES
 
 ### 7. 이미지 저장 경로
 
+기본 저장 경로는 다음과 같습니다.
+
 - 영수증 이미지: `uploads/receipts/`
 - 리뷰 이미지: `uploads/reviews/`
 
-이미지는 애플리케이션 실행 디렉터리를 기준으로 로컬 파일 시스템에 저장됩니다.
+기본적으로 애플리케이션 실행 디렉터리를 기준으로 저장하며,
+`UPLOAD_DIR` 환경변수를 통해 저장 경로를 변경할 수 있습니다.
+
+```bash
+export UPLOAD_DIR='/path/to/uploads'
+```
+
+환경변수를 설정하지 않으면 기본 경로인 `uploads/`를 사용합니다.
 
 업로드된 사용자 이미지는 GitHub에 포함하지 않습니다.
 
