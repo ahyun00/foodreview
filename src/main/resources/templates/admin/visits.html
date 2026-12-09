@@ -121,6 +121,9 @@
                                 <form th:action="@{/admin/visits/approve}"
                                       method="post"
                                       onsubmit="return confirm('이 방문 인증을 승인하시겠습니까?');">
+									  
+									  <input type="hidden" name="_csrf"
+									  th:value="${session.csrfToken}">
 
                                     <input type="hidden"
                                            name="vno"
@@ -137,6 +140,9 @@
                                 <form th:action="@{/admin/visits/reject}"
                                       method="post"
                                       onsubmit="return confirm('이 방문 인증을 거절하시겠습니까?');">
+									  
+									  <input type="hidden" name="_csrf"
+									  th:value="${session.csrfToken}">
 
                                     <input type="hidden"
                                            name="vno"

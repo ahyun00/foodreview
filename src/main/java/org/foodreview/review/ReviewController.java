@@ -138,7 +138,9 @@ public class ReviewController {
 	
 	// 리뷰 목록 페이징 조회
 	@GetMapping("/reviews")
-	public String reviewList(@RequestParam(name= "page", defaultValue = "1") int page, Model model) {
+	public String reviewList(
+			@RequestParam(name= "page", defaultValue = "1") int page, 
+			Model model) {
 		
 		if ( page < 1) { 
 			page = 1;

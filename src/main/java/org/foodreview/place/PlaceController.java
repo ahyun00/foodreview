@@ -50,7 +50,7 @@ public class PlaceController {
 		model.addAttribute("category", category);
 		model.addAttribute("page", page);
 		
-		return "/place/list";
+		return "place/list";
 	}
 	
 	// 가게 상세 조회
@@ -61,7 +61,7 @@ public class PlaceController {
 		
 		model.addAttribute("place", place);
 		
-		return "/place/detail";
+		return "place/detail";
 		
 	}
 	

@@ -1,6 +1,7 @@
 package org.foodreview.member;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.foodreview.visit.Visit;
 import org.foodreview.visit.VisitService;
@@ -10,6 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 
@@ -24,7 +26,7 @@ public class MemberController {
 	// 회원가입 화면
 	@GetMapping("/register")
 	public String registerForm() {
-		return "/member/register";
+		return "member/register";
 	}
 	
 	// 회원가입 처리
@@ -98,7 +100,11 @@ public class MemberController {
 	
 	// 로그인 처리
 	@PostMapping("/login")
-	public String login(Member member, HttpSession session, Model model) {
+	public String login(
+					Member member, 
+					HttpSession session, 
+					HttpServletRequest request,
+					Model model) {
 		
 		Member loginMember = memberService.login(member);
 		
@@ -113,17 +119,25 @@ public class MemberController {
 			return "member/login";
 		}
 		
+		// 로그인 성공 시 세션 ID 변경
+		request.changeSessionId();
+		
+		// CSRF 토큰 갱신
+		session.setAttribute("csrfToken", UUID.randomUUID().toString());
+		
+		// 세션에 비밀번호 해시값을 보관하지 않음
+		loginMember.setPwd(null);
+		
 		session.setAttribute("member", loginMember);
 		return "redirect:/";
 	}
 	
 	
 	// 로그아웃
-	@GetMapping("/logout")
+	@PostMapping("/logout")
 	public String logout(HttpSession session) {
 		session.invalidate();
-		return "redirect:/";
-		
+		return "redirect:/";	
 	}
 	
 	

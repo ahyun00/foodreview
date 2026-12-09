@@ -1,6 +1,7 @@
 package org.foodreview.config;
 
 import org.foodreview.interceptor.AdminInterceptor;
+import org.foodreview.interceptor.CsrfInterceptor;
 import org.foodreview.interceptor.LoginInterceptor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -14,6 +15,7 @@ public class WebConfig implements WebMvcConfigurer {
 	
 	private final LoginInterceptor loginInterceptor;
 	private final AdminInterceptor adminInterceptor;
+	private final CsrfInterceptor csrfInterceptor;
 	
 	// 인터셉터를 URL에 등록하는 메서드
 	@Override
@@ -39,6 +41,18 @@ public class WebConfig implements WebMvcConfigurer {
 							"/admin/**",
 							"/api/admin/**"
 					);
+		
+		// CSRF 토큰 검사
+		registry.addInterceptor(csrfInterceptor)
+					.addPathPatterns("/**")
+					.excludePathPatterns(
+							"/css/**",
+							"/js/**",
+							"/images/**",
+							"/review-images/**",
+							"/favicon.ico",
+							"/error"		
+							);
 	}
 
 }

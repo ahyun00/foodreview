@@ -46,6 +46,9 @@
               th:action="@{/visits/register}"
               method="post"
               enctype="multipart/form-data">
+			  
+			  <input type="hidden" name="_csrf"
+			  th:value="${session.csrfToken}">
 
             <!-- 가게 번호 -->
             <input type="hidden"

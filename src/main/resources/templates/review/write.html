@@ -47,6 +47,9 @@
               th:action="@{/reviews/write}"
               method="post"
               enctype="multipart/form-data">
+			  
+			  <input type="hidden" name="_csrf"
+			  th:value="${session.csrfToken}">
 
             <!-- 방문 인증번호 -->
             <input type="hidden"

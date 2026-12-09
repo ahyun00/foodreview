@@ -42,6 +42,9 @@
         <form class="member-form"
               th:action="@{/mypage/edit}"
               method="post">
+			  
+			  <input type="hidden" name="_csrf"
+			  th:value="${session.csrfToken}">
 
             <!-- 이름 -->
             <div class="member-form-field">

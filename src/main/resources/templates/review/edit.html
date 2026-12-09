@@ -44,6 +44,9 @@
               th:action="@{/reviews/{rno}/edit(rno=${review.rno})}"
               method="post"
               enctype="multipart/form-data">
+			  
+			  <input type="hidden" name="_csrf"
+			  th:value="${session.csrfToken}">
 
             <!-- 별점 -->
             <div class="review-form-field">

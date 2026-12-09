@@ -7,6 +7,7 @@ import org.foodreview.member.Member;
 import org.foodreview.member.MemberService;
 import org.foodreview.visit.VisitService;
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -142,7 +143,10 @@ public class AdminController {
 		}
 		
 		// 이미지를 브라우저에 응답
-		return ResponseEntity.ok().contentType(mediaType).body(resource);
+		return ResponseEntity.ok()
+					.cacheControl(CacheControl.noStore())
+					.contentType(mediaType)
+					.body(resource);
 	}
 	
 }

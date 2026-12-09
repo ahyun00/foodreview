@@ -93,6 +93,9 @@
                 <form th:action="@{/reviews/{rno}/delete(rno=${review.rno})}"
                       method="post"
                       onsubmit="return confirm('정말 이 리뷰를 삭제하시겠습니까?');">
+					  
+					  <input type="hidden" name="_csrf"
+					  th:value="${session.csrfToken}">
 
                     <button class="button-primary"
                             type="submit">
