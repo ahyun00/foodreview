@@ -9,7 +9,16 @@
 
 `개인 프로젝트` · `Backend Development`
 
-개발 기간: 2026.09 ~ 2026.11
+개발 기간: 2026.09 ~ 2026.11  
+배포: 2026.12
+
+### 🌐 Live Demo
+
+**[https://54.180.243.27](https://54.180.243.27)**
+
+**자동화 테스트 54건 통과 · AWS 배포 완료 · HTTPS 적용**
+
+테스트 데이터 및 예시 이미지를 사용한 포트폴리오 서비스입니다.
 
 </div>
 
@@ -19,136 +28,117 @@
 
 방문 인증을 승인받은 회원만 리뷰를 작성할 수 있는 맛집·카페 리뷰 서비스입니다.
 
-Spring Boot, MyBatis, MySQL을 활용하여 단순한 게시판 CRUD를 넘어 방문 인증, 관리자 승인, 리뷰 작성 자격 등 기능 간의 비즈니스 규칙을 구현했습니다.
-
-### 핵심 규칙
-
-- 관리자가 승인한 본인의 방문 기록으로만 리뷰 작성
-- 방문 인증 1건당 리뷰 최대 1개
-- 본인이 작성한 리뷰만 수정·삭제
-- 관리자 권한을 가진 회원만 관리자 기능 이용
+단순 CRUD를 넘어 방문 인증, 관리자 승인, 리뷰 작성 자격 등 기능 간의 비즈니스 규칙을 구현하고 데이터 정합성과 접근 권한을 검증했습니다.
 
 ## 🛠 Tech Stack
 
-**Backend**
-
-![Java](https://img.shields.io/badge/Java%2021-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
-![Spring MVC](https://img.shields.io/badge/Spring%20MVC-6DB33F?style=for-the-badge&logo=spring&logoColor=white)
-![MyBatis](https://img.shields.io/badge/MyBatis-333333?style=for-the-badge)
-
-**Database**
-
-![MySQL](https://img.shields.io/badge/MySQL%208-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
-
-**Frontend**
-
-![Thymeleaf](https://img.shields.io/badge/Thymeleaf-005F0F?style=for-the-badge&logo=thymeleaf&logoColor=white)
-![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
-![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-
-**Build & Test**
-
-![Gradle](https://img.shields.io/badge/Gradle-02303A?style=for-the-badge&logo=gradle&logoColor=white)
-![JUnit5](https://img.shields.io/badge/JUnit5-25A162?style=for-the-badge&logo=junit5&logoColor=white)
-![Mockito](https://img.shields.io/badge/Mockito-558B2F?style=for-the-badge)
-
-**Version Control**
-
-![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
-![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)
+| 구분 | 기술 |
+| --- | --- |
+| Backend | Java 21, Spring Boot, Spring MVC, MyBatis |
+| Database | MySQL 8 |
+| Frontend | Thymeleaf, HTML, CSS, JavaScript |
+| Infrastructure | AWS EC2, Ubuntu 24.04 LTS, Nginx |
+| Deployment | systemd, Let's Encrypt, Certbot |
+| Build & Test | Gradle, JUnit 5, Mockito |
+| Version Control | Git, GitHub |
 
 ## 🔄 Service Flow
 
 ```mermaid
-flowchart TD
-    A[회원가입 및 로그인] --> B[가게 선택]
-    B --> C[영수증 첨부 및 방문 인증 신청]
-    C --> D[관리자 확인]
-    D --> E{승인 여부}
-    E -->|승인| F[리뷰 작성]
-    E -->|거절| G[리뷰 작성 불가]
-    F --> H[리뷰 조회 및 수정·삭제]
+flowchart LR
+    A[방문 인증 신청] --> B{관리자 승인}
+    B -->|승인| C[리뷰 작성]
+    B -->|거절| D[작성 불가]
+    C --> E[리뷰 조회 및 수정·삭제]
 ```
 
 ## 💻 주요 기술 구현
 
 ### 01. 리뷰 작성 자격 및 소유권 검증
 
-로그인 여부뿐만 아니라 회원 번호, 방문 인증 번호, 승인 상태를 함께 확인하여 리뷰 작성 자격을 검증합니다.
+- 회원 번호, 방문 인증 번호, 승인 상태를 기반으로 리뷰 작성 자격 검증
+- 본인의 승인된 방문 인증으로만 리뷰 작성 허용
+- 리뷰 수정·삭제 요청 시 작성자 권한 검증
 
-리뷰 수정·삭제 시에도 기존 리뷰가 로그인한 회원의 것인지 확인합니다.
+### 02. 데이터 정합성
 
-### 02. 중복 리뷰 등록 방지
+- 사전 중복 조회 및 DB UNIQUE 제약조건을 통한 방문 인증당 리뷰 1개 보장
+- `WHERE status = 0` 조건부 UPDATE를 통한 중복 승인·거절 방지
+- 중복 등록 및 이미 처리된 방문 인증에 대한 REST API HTTP 409 응답
 
-방문 인증 1건당 리뷰를 하나만 작성할 수 있도록 두 단계에서 검사합니다.
+### 03. 인증 및 인가
 
-- 서비스에서 등록 전 기존 리뷰 존재 여부 조회
-- DB의 `review.vno` 컬럼에 UNIQUE 제약조건 적용
+- BCrypt 비밀번호 해싱 및 세션 기반 로그인
+- 인터셉터를 통한 로그인, 회원 활성 상태 및 관리자 권한 검증
+- 로그인 시 세션 ID 및 CSRF 토큰 재발급
+- HTML Form 및 REST API의 CSRF 토큰 검증
+- POST 로그아웃 및 세션 무효화
+- Secure, HttpOnly, SameSite=Lax 세션 쿠키 설정
+- 쿠키 기반 세션 추적 및 유휴 만료 시간 30분 설정
 
-사전 조회를 통해 중복 등록 여부를 확인하고, 데이터베이스 제약조건으로 중복 저장을 방지합니다.
+### 04. 이미지 파일 관리
 
-실제 MySQL 연동 환경에서 중복 등록 요청 시 HTTP 409가 반환되고 리뷰가 중복 저장되지 않는 것을 확인했습니다.
+- 5MB 크기 제한, 확장자 및 파일 헤더 검증
+- UUID 기반 파일명 생성 및 저장 경로 외부화
+- 리뷰 이미지 교체·삭제 시 기존 파일 정리
+- DB 등록 실패 시 저장된 이미지 삭제 시도
+- 관리자 전용 영수증 접근 및 Cache-Control: no-store 적용
 
-### 03. 방문 인증 상태 관리
+### 05. 검색 및 페이징
 
-| 상태값 | 상태 | 리뷰 작성 |
-| :---: | :---: | :---: |
-| 0 | 승인 대기 | 불가 |
-| 1 | 승인 완료 | 가능 (미작성 시) |
-| 2 | 거절 | 불가 |
+- MyBatis를 활용한 키워드 검색 및 별점 복합 필터
+- 페이지당 10개 리뷰 조회
 
-승인 대기 상태인 방문 인증만 처리하도록 조건부 UPDATE를 적용했습니다.
+## 🚀 배포 및 트러블슈팅
 
-```sql
-UPDATE visit
-SET status = 1
-WHERE vno = #{vno}
-  AND status = 0
+### 배포 아키텍처
+
+```mermaid
+flowchart LR
+    A[Client] -->|HTTPS 443| B
+    subgraph AWS EC2
+        B[Nginx] -->|HTTP 8080| C[Spring Boot]
+        C -->|3306| D[(MySQL)]
+        C --> E[File Storage]
+    end
 ```
 
-이미 처리되었거나 존재하지 않는 방문 인증은 변경된 행이 없으므로 관리자 API에서 HTTP 409를 반환합니다.
+- AWS EC2 기반 Linux 서버 배포
+- systemd를 통한 자동 실행 및 장애 시 재시작
+- Nginx 리버스 프록시 및 HTTPS 적용
+- 보안 그룹을 통한 내부 서비스 포트 접근 제한
+- DB 접속 정보 및 이미지 저장 경로 환경변수 관리
+- Certbot 인증서 자동 갱신 설정 및 모의 테스트 완료
 
-### 04. 인증 및 인가
+### HTTPS 리다이렉트 오류 해결
 
-- BCrypt를 사용한 비밀번호 해싱
-- 세션 기반 로그인 관리
-- `LoginInterceptor`를 통한 로그인 및 회원 활성 상태 확인
-- 비활성 회원의 세션 무효화
-- `AdminInterceptor`를 통한 관리자 접근 제한
-- 로그인 성공 시 세션 ID 재발급을 통한 세션 고정 공격 방어
-- 로그인 성공 시 CSRF 토큰 재발급
-- `CsrfInterceptor`를 통한 CSRF 토큰 검증
-- HTML Form 및 REST API 요청의 CSRF 토큰 검증
-- 로그아웃 POST 방식 적용 및 세션 무효화
-- HttpOnly, SameSite=Lax 세션 쿠키 설정
-- 세션 유휴 만료 시간 30분 설정
+| 구분 | 내용 |
+| --- | --- |
+| 문제 | HTTPS 환경에서 HTTP 리다이렉트로 인한 Mixed Content 오류 |
+| 원인 | Spring Boot가 프록시를 통해 전달된 HTTPS 접속 정보를 인식하지 못함 |
+| 해결 | `server.forward-headers-strategy=NATIVE` 설정 적용 |
+| 결과 | HTTPS 리다이렉트 정상 동작 및 리뷰 접근 권한 재검증 완료 |
 
-### 05. 이미지 파일 관리
+## 🧪 테스트 및 검증
 
-영수증과 리뷰 이미지는 로컬 파일 시스템에 저장하고, DB에는 파일명을 저장합니다.
+| 검증 항목 | 결과 |
+| --- | --- |
+| JUnit 5 · Mockito 자동화 테스트 | **54/54 통과** |
+| AWS 배포 환경 핵심 기능 테스트 | **7/7 통과** |
+| AWS 보안 및 배포 동작 검증 | **12/12 통과** |
 
-- 파일 크기 5MB 제한
-- 이미지 확장자 및 파일 헤더 검사
-- UUID 기반 파일명 생성
-- 리뷰 이미지 교체·삭제 시 기존 파일 정리
-- 리뷰 DB 등록 실패 시 새로 저장한 이미지 삭제 시도
-- 환경변수를 통한 이미지 저장 경로 외부화
-- 관리자 권한 검증을 통한 영수증 이미지 접근 제한
-- Cache-Control: no-store를 통한 영수증 이미지 캐싱 방지
+**주요 검증 사례**
 
-### 06. 리뷰 검색 및 페이징
-
-리뷰 조회 REST API에서 MyBatis를 사용해 키워드 검색과 별점 필터를 적용합니다.
-
-- 키워드 및 별점 복합 조건 검색
-- 별점 범위: 1~5
-- 페이지당 10개 조회
+- 타인 리뷰 수정·삭제 요청 차단
+- 미승인 방문 인증의 리뷰 등록 차단
+- 중복 리뷰 등록 차단 및 DB 저장 건수 확인
+- 관리자 페이지 및 영수증 이미지 접근 제한
+- CSRF 토큰 누락·불일치 요청 차단
+- 외부 Spring Boot 및 MySQL 직접 접근 제한
 
 ## 📸 서비스 화면
 
-> 아래 화면은 테스트 데이터와 예시 이미지를 사용한 로컬 실행 화면입니다.
+> 테스트 데이터 및 예시 이미지를 사용한 로컬 실행 화면입니다.
 
 ### 메인 화면
 
@@ -167,10 +157,6 @@ WHERE vno = #{vno}
     <td><img src="docs/screenshots/02-visit-request.png" width="100%" alt="방문 인증 신청"></td>
     <td><img src="docs/screenshots/03-admin-approval.png" width="100%" alt="관리자 방문 인증 관리"></td>
   </tr>
-  <tr>
-    <td>방문 날짜와 영수증 이미지 등록</td>
-    <td>신청 내역 확인 및 승인·거절</td>
-  </tr>
 </table>
 
 ### 방문 인증 상태 확인
@@ -178,8 +164,6 @@ WHERE vno = #{vno}
 <div align="center">
 <img src="docs/screenshots/04-my-visits.png" width="750" alt="내 방문 인증 내역">
 </div>
-
-방문 인증 상태와 기존 리뷰 작성 여부에 따라 리뷰 작성 가능 여부가 달라집니다.
 
 ### 리뷰 작성 및 등록
 
@@ -192,16 +176,12 @@ WHERE vno = #{vno}
     <td><img src="docs/screenshots/05-review-write.png" width="100%" alt="리뷰 작성"></td>
     <td><img src="docs/screenshots/06-review-list.png" width="100%" alt="리뷰 등록 결과"></td>
   </tr>
-  <tr>
-    <td>별점, 리뷰 내용 및 이미지 등록</td>
-    <td>등록된 리뷰 조회</td>
-  </tr>
 </table>
 
 ## 🏗️ 시스템 구성도
 
 <div align="center">
-  <img src="docs/architecture.png" width="850" alt="FoodReview Architecture">
+<img src="docs/architecture.png" width="850" alt="FoodReview Architecture">
 </div>
 
 ## 📐 ERD
@@ -221,121 +201,48 @@ WHERE vno = #{vno}
 - place : visit = 1 : N
 - visit : review = 1 : 0..1
 
-초기 테이블 생성 SQL: [`database/schema.sql`](database/schema.sql)
+[초기 테이블 생성 SQL](database/schema.sql)
 
 ## 📡 REST API
 
-| Method | Endpoint | 설명 | 권한 |
+| Method | Endpoint | 기능 | 권한 |
 | --- | --- | --- | --- |
 | GET | `/api/reviews` | 리뷰 검색 및 페이징 | 전체 |
-| POST | `/api/reviews` | 리뷰 등록 | 로그인 회원 |
+| POST | `/api/reviews` | 리뷰 등록 | 회원 |
 | PATCH | `/api/admin/visits/{vno}/approve` | 방문 인증 승인 | 관리자 |
 | PATCH | `/api/admin/visits/{vno}/reject` | 방문 인증 거절 | 관리자 |
 
-### 리뷰 조회 요청 예시
-
-```http
-GET /api/reviews?keyword=행복카페&rating=5&page=1
-```
-
-| Parameter | 설명 |
-| --- | --- |
-| keyword | 검색어 |
-| rating | 별점 (1~5) |
-| page | 페이지 번호 |
-
-### 주요 응답 코드
-
-| Status | 설명 |
-| :---: | --- |
-| 200 | 요청 성공 |
-| 201 | 리뷰 등록 성공 |
-| 400 | 잘못된 요청 또는 입력값 |
-| 401 | 인증 필요 |
-| 403 | 접근 권한 없음, 리뷰 작성 자격 미충족 또는 CSRF 검증 실패 |
-| 409 | 중복 리뷰 또는 처리할 수 없는 방문 인증 |
-| 500 | 서버 내부 오류 |
-
-## 🧪 테스트 및 검증
-
-### 자동화 테스트
-
-JUnit 5와 Mockito를 활용하여 주요 기능 및 권한 검증에 대한 테스트를 작성했습니다.
-
-- 로그인 및 관리자 접근 권한 검증
-- 관리자 방문 인증 승인·거절 성공 및 실패
-- 리뷰 등록, 조회 및 입력값 검증
-- 가게 조회 및 영수증 파일 처리
-- 방문 인증 신청 기능 검증
-
-**테스트 클래스 13개, 총 54건 통과 (실패 0건, 건너뛴 테스트 0건)**
-
-### 실제 MySQL 연동 검증
-
-- 리뷰 등록 및 DB 저장 확인
-- 중복 리뷰 등록 시 HTTP 409 응답 및 중복 저장 방지
-- 리뷰 페이징 조회
-- 키워드 검색 및 별점 필터
-- 검색어와 별점 복합 필터
-- 신규 DB에서 테이블 생성 스크립트 실행
-
-```bash
-bash gradlew test
-```
-### 보안 및 배포 준비 검증
-
-빌드된 JAR 파일을 실행하여 주요 기능과 보안 동작을
-로컬 환경에서 검증했습니다.
-
-- 보안 적용 후 주요 기능 수동 테스트 12건 통과
-- 정상 CSRF 토큰 요청 허용
-- CSRF 토큰 누락 및 불일치 요청 차단 (403)
-- 비로그인 사용자의 보호된 페이지 접근 차단
-- 일반 회원의 관리자 페이지 및 API 접근 차단
-- 타인 리뷰 수정 화면 접근 차단
-- 비인가 사용자의 영수증 이미지 접근 차단
-- 비로그인 리뷰 조회 API 요청 허용 (200)
-- 비로그인 리뷰 작성 API 요청 차단 (401)
-- REST API의 CSRF 토큰 누락 및 불일치 차단 (403)
-- DB 접속 정보 환경변수 분리 및 JAR 내부 설정 확인
-- 이미지 저장 경로 외부화 및 파일 저장 확인
+인증·인가 및 CSRF 검증을 적용하고, 요청 결과에 따른 HTTP 상태 코드를 반환합니다.
 
 ## 📌 한계 및 개선 계획
 
-현재 로컬 환경에서 개발 및 검증을 진행했으며, 실제 동시 요청 환경에서의 테스트는 아직 수행하지 않았습니다.
+- 실제 동시 요청 환경에서의 데이터 정합성 검증
+- 파일 시스템 오류 상황 및 예외 처리 테스트 확대
+- 운영 모니터링 및 배포 자동화 개선
 
-- 서버 배포 및 운영 환경 검증
-- 동시 요청에 대한 데이터 정합성 검증
-- 이미지 삭제 실패 등 파일 시스템 오류 상황에 대한 검증
-- 자동화 테스트 범위 확대
-
-## 🚀 실행 방법
+## ⚙️ 실행 방법
 
 <details>
 <summary><b>프로젝트 실행 방법 펼치기</b></summary>
 
-### 실행 환경
+### 1. 실행 환경
 
 Java 21, MySQL 8, Git
 
-### 1. 프로젝트 다운로드
+### 2. 프로젝트 다운로드
 
 ```bash
 git clone https://github.com/ahyun00/foodreview.git
 cd foodreview
 ```
 
-### 2. 데이터베이스 생성
+### 3. 데이터베이스 생성
 
 MySQL에 연결한 후 `database/schema.sql`을 실행합니다.
 
 신규 데이터베이스 초기화용 스크립트이며, 기존 테이블이 존재하는 환경에서는 중복 실행하지 않습니다.
 
-### 3. 데이터베이스 연결 설정
-
-DB 접속 정보는 환경변수를 통해 관리합니다.
-
-macOS 또는 Linux 터미널에서 다음 환경변수를 설정합니다.
+### 4. 환경변수 설정
 
 ```bash
 export DB_URL='jdbc:mysql://localhost:3306/foodreview'
@@ -343,20 +250,14 @@ export DB_USERNAME='YOUR_DB_USERNAME'
 export DB_PASSWORD='YOUR_DB_PASSWORD'
 ```
 
-DB 사용자 이름과 비밀번호는 각자의 접속 정보로 변경합니다.
+DB 접속 정보는 각자의 환경에 맞게 변경합니다.
 
-`application.properties`는 환경변수를 참조하도록 구성되어 있으며,
 실제 DB 접속 정보는 GitHub에 포함하지 않습니다.
 
-### 4. 애플리케이션 빌드 및 실행
+### 5. 빌드 및 실행
 
 ```bash
 ./gradlew clean build
-```
-
-빌드 완료 후 생성된 JAR 파일을 실행합니다.
-
-```bash
 java -jar build/libs/foodreview-0.0.1-SNAPSHOT.jar
 ```
 
@@ -366,11 +267,9 @@ java -jar build/libs/foodreview-0.0.1-SNAPSHOT.jar
 ./gradlew bootRun
 ```
 
-환경변수를 설정한 터미널에서 애플리케이션을 실행합니다.
+환경변수를 설정한 터미널에서 실행한 뒤 브라우저에서 http://localhost:8080 으로 접속합니다.
 
-브라우저에서 http://localhost:8080 으로 접속합니다.
-
-### 5. 관리자 계정 설정
+### 6. 관리자 계정 설정
 
 회원가입 후 해당 계정의 권한을 ADMIN으로 변경합니다.
 
@@ -382,7 +281,7 @@ WHERE email = 'admin@example.com';
 
 이메일은 직접 가입한 테스트 계정의 이메일로 변경하고 다시 로그인합니다.
 
-### 6. 가게 테스트 데이터 등록
+### 7. 가게 테스트 데이터 등록
 
 ```sql
 INSERT INTO foodreview.place
@@ -392,14 +291,11 @@ VALUES
      '000-0000-0000', '기능 검증용 가게');
 ```
 
-### 7. 이미지 저장 경로
-
-기본 저장 경로는 다음과 같습니다.
+### 8. 이미지 저장 경로
 
 - 영수증 이미지: `uploads/receipts/`
 - 리뷰 이미지: `uploads/reviews/`
 
-기본적으로 애플리케이션 실행 디렉터리를 기준으로 저장하며,
 `UPLOAD_DIR` 환경변수를 통해 저장 경로를 변경할 수 있습니다.
 
 ```bash
@@ -409,6 +305,12 @@ export UPLOAD_DIR='/path/to/uploads'
 환경변수를 설정하지 않으면 기본 경로인 `uploads/`를 사용합니다.
 
 업로드된 사용자 이미지는 GitHub에 포함하지 않습니다.
+
+### 9. 테스트 실행
+
+```bash
+./gradlew test
+```
 
 </details>
 
